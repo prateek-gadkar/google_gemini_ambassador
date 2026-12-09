@@ -2,6 +2,10 @@
 
 var state = { me: null };
 
+// A confirmation set just before a re-render, so the sentence survives the
+// redraw instead of being wiped by it.
+var flash = null;
+
 // ---------------------------------------------------------------------------
 // Session handling.
 //
@@ -204,7 +208,9 @@ function render() {
   var list = $('taskList');
   list.innerHTML = '';
   student.tasks.forEach(function (task) {
-    var state =
+    // Named taskState, not state: a local called `state` here would shadow the
+    // signed-in session for every handler built inside this loop.
+    var taskState =
       task.status === 'verified'
         ? ' done'
         : task.status === 'rejected'
@@ -212,7 +218,7 @@ function render() {
         : task.status === 'submitted'
         ? ' waiting'
         : '';
-    var card = el('div', { class: 'task' + state });
+    var card = el('div', { class: 'task' + taskState });
 
     var head = el('div', { class: 'head' }, [
       el('span', { class: 'task-ico', html: icon(STATUS_ICON[task.status] || 'description', 20) }),
@@ -277,13 +283,12 @@ function render() {
           body: { receipt: value },
         })
           .then(function () {
-            setMsg(
-              msg,
+            var text =
               state.me && state.me.approvalRequired
                 ? 'Sent. The organiser will approve it, then your certificate unlocks.'
-                : 'Saved.',
-              'ok'
-            );
+                : 'Saved.';
+            setMsg(msg, text, 'ok');
+            flash = { key: task.key, text: text, kind: 'ok' };
             return refresh();
           })
           .catch(function (err) {
@@ -334,8 +339,10 @@ function render() {
     card.appendChild(input);
     card.appendChild(el('div', { class: 'row', style: 'margin-top:10px' }, [submit, upload, file]));
     card.appendChild(msg);
+    if (flash && flash.key === task.key) setMsg(msg, flash.text, flash.kind);
     list.appendChild(card);
   });
+  flash = null;
 
   renderCertCard(student);
 }

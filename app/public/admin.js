@@ -10,6 +10,7 @@ function el(tag, props, children) {
   if (props) {
     Object.keys(props).forEach(function (name) {
       if (name === 'text') node.textContent = props[name];
+      else if (name === 'html') node.innerHTML = props[name];
       else if (name === 'class') node.className = props[name];
       else if (name.indexOf('on') === 0) node.addEventListener(name.slice(2), props[name]);
       else node.setAttribute(name, props[name]);
